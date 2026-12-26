@@ -47,7 +47,7 @@ Hoy el dueño responde todo a mano: busca el producto en la lista de precios, re
 **Límites del ROI (cuándo dejaría de convenir):**
 - Con **menos de ~10 consultas por semana**, el ahorro (menos de 30 min) no justifica mantener el sistema.
 - Si **la mayoría de los mensajes necesitan a una persona** (reclamos, pedidos a medida), el agente solo agrega un paso.
-- Si **el catálogo no se mantiene actualizado**, el agente responde con datos viejos. Por eso la hoja del catálogo se actualiza con el módulo de control de precios (`extra/`).
+- Si **el catálogo no se mantiene actualizado**, el agente responde con datos viejos. Para eso conviene combinarlo con el módulo de control de precios de las preentregas (`extra/`).
 - Con un volumen muy alto, el plan gratuito de Gemini no alcanza y hay que pasar a pago (ver sección 6).
 
 ---
@@ -90,6 +90,7 @@ Cada nodo tiene una función identificable, y el canvas tiene notas (sticky note
 
 | Nodo | Por qué está |
 |---|---|
+| Leer FAQ (Google Drive) | Descarga el documento **FAQ Dietética** como texto plano. El vendedor edita la FAQ en Google Docs, sin tocar n8n. |
 | Chat Trigger | Recibe el mensaje (webhook). En producción se reemplaza por el trigger de WhatsApp o Telegram sin cambiar el resto. |
 | AI Agent | Decide qué herramienta usar según la pregunta y redacta la respuesta. |
 | Google Gemini Chat Model | Modelo de lenguaje del agente (temperatura 0,2 para respuestas consistentes). |
@@ -98,7 +99,6 @@ Cada nodo tiene una función identificable, y el canvas tiene notas (sticky note
 | preguntas_frecuentes + Embeddings | Retriever de la Vector Store: devuelve los 4 fragmentos más parecidos a la pregunta. |
 | registrar_derivacion | Anota en la hoja Derivaciones la consulta, el motivo y el tipo. |
 | ¿Respuesta válida? | Evita mandarle al cliente una respuesta vacía. |
-| Leer FAQ (Google Drive) | Descarga el documento **FAQ Dietética** como texto plano. El vendedor edita la FAQ en Google Docs, sin tocar n8n. |
 | ¿Derivó al vendedor? | Revisa si el agente usó `registrar_derivacion` (en sus pasos intermedios) o respondió con la frase de derivación. Si es así, dispara el aviso al grupo de soporte. |
 | Aviso Telegram (derivación / error) | Notifica al equipo en el grupo "Soporte Dietética". |
 | Responder al cliente / Respuesta de respaldo | Nodos de respuesta del chat (Respond to Chat). |
@@ -229,6 +229,7 @@ Texto plano para WhatsApp, sin títulos ni tablas. Si listás productos, una lí
 ![Derivación registrada en Google Sheets](capturas/04-hoja-derivaciones.png)
 ![Aviso en Telegram](capturas/05-telegram.png)
 ![Rama de error: el modelo falla (rojo) y el flujo sigue por la salida Error hacia la respuesta de respaldo y el aviso](capturas/06-error.png)
+*Esta ejecución es anterior al cambio de la ingesta: por eso en la parte de abajo todavía se ve el nodo con el texto de la FAQ en lugar de "Leer FAQ (Google Drive)". La rama de error no cambió.*
 ![Ingesta RAG: el documento se lee de Google Drive y se guardan 7 fragmentos en la Vector Store](capturas/07-ingesta-rag.png)
 ![Pregunta fuera de tema](capturas/08-fuera-de-tema.png)
 
