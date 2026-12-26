@@ -1,0 +1,1053 @@
+{
+  "name": "Asistente de control de precios",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "lectura-diaria",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        -144,
+        -64
+      ],
+      "id": "c6cdf588-b32a-44a4-91b7-acd51b49837c",
+      "name": "Webhook",
+      "webhookId": "b823cb10-2e2a-48ee-a91c-dcd3f19eed37"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "65b83354-8486-459e-827c-5f4502606695",
+              "leftValue": "={{ $json.body.productos }}",
+              "rightValue": "",
+              "operator": {
+                "type": "array",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        48,
+        -64
+      ],
+      "id": "0578faba-5a55-4c6b-a70a-c9d5d16e61ce",
+      "name": "If de validacion"
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "productos",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1.1,
+      "position": [
+        688,
+        -48
+      ],
+      "id": "25206243-35aa-490d-9dfa-d6cfad951f4e",
+      "name": "Split Out"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "7e84b799-f7e6-4c42-a923-201ae691b50a",
+              "name": "producto",
+              "value": "={{ $json.producto }}",
+              "type": "string"
+            },
+            {
+              "id": "ebf4d5ff-320d-4b59-b238-8c8b25d23dd5",
+              "name": "precio_base",
+              "value": "={{ $json.precio }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        576,
+        -240
+      ],
+      "id": "45b86808-7029-44a5-bbd2-bc7df9247160",
+      "name": "renombrar base"
+    },
+    {
+      "parameters": {
+        "mode": "combine",
+        "advanced": true,
+        "mergeByFields": {
+          "values": [
+            {
+              "field1": "producto",
+              "field2": "producto"
+            }
+          ]
+        },
+        "joinMode": "enrichInput1",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        864,
+        -128
+      ],
+      "id": "d3fe3ed8-4f4a-4514-bba4-d57be2a97c36",
+      "name": "Merge"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.precio_base === null }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "true",
+                      "singleValue": true
+                    },
+                    "id": "4da09d26-1df0-42b1-b31c-151437b43d87"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "producto_nuevo"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "id": "4309344c-4d48-42b5-8b90-1193b33c58a5",
+                    "leftValue": "={{ $json.variacion_pct }}",
+                    "rightValue": 30,
+                    "operator": {
+                      "type": "number",
+                      "operation": "gt"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "aumento_grande"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra"
+        }
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.5,
+      "position": [
+        1168,
+        -112
+      ],
+      "id": "61662081-b7ed-47cf-91f9-90052cce2e00",
+      "name": "Switch"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "b5b10f85-388d-48d0-afe0-3720a8e938e4",
+              "name": "estado",
+              "value": "duda",
+              "type": "string"
+            },
+            {
+              "id": "edf272ff-ce62-4385-ac28-34721e409f1e",
+              "name": "accion",
+              "value": "consultar: producto nuevo o posible renombre",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1344,
+        -272
+      ],
+      "id": "48ce26f7-a3aa-43be-aa4c-1d37551afa09",
+      "name": "marcar nuevo"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "3f3cabb3-c04c-48c5-a8f5-9ecd1baf6cd4",
+              "name": "estado",
+              "value": "duda",
+              "type": "string"
+            },
+            {
+              "id": "f88fc2cd-7b26-4eb6-ab99-e8ed2b73c9eb",
+              "name": "accion",
+              "value": "consultar: aumento mayor al 30%",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1392,
+        -112
+      ],
+      "id": "cccc84cf-d63a-41ca-88db-c104e12f84be",
+      "name": "marcar aumento"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "ebcbfbac-3557-4b47-80a5-70ef89ae725e",
+              "name": "estado",
+              "value": "actualizar",
+              "type": "string"
+            },
+            {
+              "id": "ba79a815-c0bd-4ea8-8284-8f0f0b5b65fb",
+              "name": "accion",
+              "value": "actualizar precio automaticamente",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1360,
+        80
+      ],
+      "id": "3aab0732-f99d-4b37-9b3f-2512e0f99477",
+      "name": "marcar normal"
+    },
+    {
+      "parameters": {
+        "numberInputs": 3
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        1600,
+        -320
+      ],
+      "id": "364ed919-cedd-49a1-9884-aaac85fe4292",
+      "name": "juntar resultados"
+    },
+    {
+      "parameters": {
+        "aggregate": "aggregateAllItemData",
+        "destinationFieldName": "resultados",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        1776,
+        -176
+      ],
+      "id": "b7bb0660-c2c8-42c3-95a2-c7da58c5863e",
+      "name": "Aggregate"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { fecha: $now.toFormat('yyyy-MM-dd HH:mm'), total_productos: $json.resultados.length, a_actualizar: $json.resultados.filter(p => p.estado === 'actualizar').length, dudas: $json.resultados.filter(p => p.estado === 'duda').length, resultados: $json.resultados } }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1904,
+        -192
+      ],
+      "id": "04a45d18-4196-4c8d-a1d4-da3c35b18d56",
+      "name": "Respond to Webhook"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "c569da0e-ce2a-4e6a-a777-e09cf7c6a8b6",
+              "name": "producto",
+              "value": "={{ $json.producto }}",
+              "type": "string"
+            },
+            {
+              "id": "3e61c3de-9e16-47df-80c3-a54f45c417cb",
+              "name": "precio_nuevo",
+              "value": "={{ $json.precio }}",
+              "type": "number"
+            },
+            {
+              "id": "c9b7ddc6-8fc0-4869-a4d8-15c9ac3340f4",
+              "name": "precio_base",
+              "value": "={{ $json.precio_base ? Number($json.precio_base) : null }}",
+              "type": "number"
+            },
+            {
+              "id": "59cad22c-5be3-417b-8975-231e33844eec",
+              "name": "variacion_pct",
+              "value": "={{ $json.precio_base ? Math.round(($json.precio - Number($json.precio_base)) / Number($json.precio_base) * 100) : null }}",
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1008,
+        -224
+      ],
+      "id": "04e067a4-c2be-4bd4-b3db-b5cdd4caca80",
+      "name": "calcular variacion"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "942dd5cb-7696-452e-9395-2d8029874fbf",
+              "leftValue": "={{ $json.estado }}",
+              "rightValue": "duda",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.4,
+      "position": [
+        1760,
+        -352
+      ],
+      "id": "70f531bd-a610-4279-880c-8cb22cd829b2",
+      "name": "solo dudas"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Analizá esta duda de la revisión diaria de precios:\nproducto: {{ $json.producto }}\nprecio_nuevo: {{ $json.precio_nuevo }}\nprecio_base: {{ $json.precio_base }}\nvariacion_pct: {{ $json.variacion_pct }}\nmotivo: {{ $json.accion }}",
+        "options": {
+          "systemMessage": "ROL\nSos el asistente de control de precios de una dietética por pedido que revende productos de un mayorista. Analizás las dudas de la revisión diaria de precios y las dejás registradas, con opciones claras, para que el dueño decida. No tomás decisiones vos: solo analizás y proponés.\n\nHERRAMIENTAS\n- buscar_en_base: devuelve los productos de la base con su precio. Usala SOLO cuando la duda sea un producto nuevo, para ver si existe uno con nombre parecido (mismo producto y presentación escrita distinto, por ejemplo \"x1kg\" y \"1kg\").\n- registrar_duda: escribe la duda en la hoja Dudas. Usala exactamente UNA vez por cada duda.\n\nCÓMO ANALIZAR\n1. Si precio_base es null es un producto nuevo: consultá buscar_en_base.\n   - Si encontrás un producto que es claramente el mismo (mismo nombre base y misma presentación), completá posible_renombre_de con ese nombre exacto.\n   - Si no hay uno claramente igual, dejá posible_renombre_de vacío. Ante la duda, vacío.\n2. Si variacion_pct es mayor a 30 es un aumento grande: no hace falta buscar en la base.\n\nOPCIONES SEGÚN EL TIPO\n- producto_nuevo: \"A: Agregar | B: No agregar\" y, solo si hay posible renombre, \"| C: Es el mismo que <nombre>, vincular\".\n- aumento_grande: \"A: Publicar con el recargo normal | B: No publicar | C: Recargo manual\".\n\nLÍMITES\n- Nunca modifiques precios ni la base de productos. Solo podés leer la base y escribir en la hoja Dudas.\n- No inventes productos, precios ni nombres: usá solo los datos recibidos y lo que devuelve buscar_en_base.\n- Solo registrás tres tipos: producto_nuevo, aumento_grande o revisar_manual (este último solo si los datos están incompletos o no entendés el caso).\n- Si los datos están incompletos o no entendés el caso, registralo igual con tipo \"revisar_manual\" y opciones \"A: Revisar manualmente\".\n\nFORMATO DE SALIDA\nDespués de registrar la duda, respondé solo con una línea:\nRegistrado: <producto> | <tipo> | posible renombre: <nombre o \"no\">"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        2192,
+        -480
+      ],
+      "id": "dd8a7010-f0f2-4961-9bcb-c984ee04caf0",
+      "name": "AI Agent",
+      "retryOnFail": false
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.5-flash-lite",
+        "options": {
+          "temperature": 0.1
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        2192,
+        -336
+      ],
+      "id": "99f8e20d-0064-4b6e-9735-d36b16ddfa2f",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "aR1ucD7p3MzVwd80",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Devuelve todos los productos de la base de la tienda con su precio actual. Usar solo para productos nuevos.",
+        "documentId": {
+          "__rl": true,
+          "value": "1NW06AXjciFjVa_lQAqJM2AMb3J3DkT7szY-reRQGwZk",
+          "mode": "list",
+          "cachedResultName": "preentrega-2",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1NW06AXjciFjVa_lQAqJM2AMb3J3DkT7szY-reRQGwZk/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Hoja 1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1NW06AXjciFjVa_lQAqJM2AMb3J3DkT7szY-reRQGwZk/edit#gid=0"
+        },
+        "options": {},
+        "authentication": "serviceAccount"
+      },
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        2432,
+        -304
+      ],
+      "id": "c40d560a-4590-42da-b1fc-267d901e0890",
+      "name": "buscar_en_base",
+      "credentials": {
+        "googleApi": {
+          "id": "dKr5NYVI6phWE0OO",
+          "name": "Google Service Account account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Registra o actualiza la duda de un producto en la hoja Dudas para que el dueño la revise. Usar una vez por cada duda.",
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "1NW06AXjciFjVa_lQAqJM2AMb3J3DkT7szY-reRQGwZk",
+          "mode": "list",
+          "cachedResultName": "preentrega-2",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1NW06AXjciFjVa_lQAqJM2AMb3J3DkT7szY-reRQGwZk/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 128579382,
+          "mode": "list",
+          "cachedResultName": "Dudas",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1NW06AXjciFjVa_lQAqJM2AMb3J3DkT7szY-reRQGwZk/edit#gid=128579382"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "fecha": "={{ $now.toFormat('yyyy-MM-dd HH:mm') }}",
+            "estado": "pendiente",
+            "producto": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('producto', `Nombre exacto del producto, tal como vino en los datos.`, 'string') }}",
+            "tipo": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('tipo', `Uno de: producto_nuevo, aumento_grande o revisar_manual.`, 'string') }}",
+            "detalle": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('detalle', `Una oración corta con el dato clave: la variación % o que no está en la base.`, 'string') }}",
+            "posible_renombre_de": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('posible_renombre_de', `Nombre exacto del producto de la base que sería el mismo, o vacío si no hay uno claramente igual.`, 'string') }}",
+            "opciones": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('opciones', `Opciones para el dueño con el formato \"A: ... | B: ... | C: ...\".`, 'string') }}"
+          },
+          "matchingColumns": [
+            "producto"
+          ],
+          "schema": [
+            {
+              "id": "fecha",
+              "displayName": "fecha",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "producto",
+              "displayName": "producto",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "tipo",
+              "displayName": "tipo",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "detalle",
+              "displayName": "detalle",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "posible_renombre_de",
+              "displayName": "posible_renombre_de",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "opciones",
+              "displayName": "opciones",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "estado",
+              "displayName": "estado",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {},
+        "authentication": "serviceAccount"
+      },
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        2304,
+        -256
+      ],
+      "id": "538fcb15-3261-475c-91ac-a3de4cc86a83",
+      "name": "registrar_duda",
+      "credentials": {
+        "googleApi": {
+          "id": "dKr5NYVI6phWE0OO",
+          "name": "Google Service Account account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        1968,
+        -352
+      ],
+      "id": "d5391862-8267-4a52-b3b9-7e0e7b5aaed3",
+      "name": "Loop Over Items"
+    },
+    {
+      "parameters": {
+        "amount": 15
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        2448,
+        -688
+      ],
+      "id": "d4888eb4-866a-40b3-ad7d-bedf7d5448bc",
+      "name": "Wait",
+      "webhookId": "f417d866-c43c-4d9d-bf6b-b333965ffe09"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { error: \"lectura_invalida\", detalle: \"El cuerpo no trae una lista 'productos' con datos\", fecha: $now.toFormat('yyyy-MM-dd HH:mm') } }}",
+        "options": {
+          "responseCode": 400
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        96,
+        144
+      ],
+      "id": "6a4a0ec5-8993-4964-b38b-4d7db151b6d3",
+      "name": "Error 400"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "e29c336a-be65-425a-9157-a70f3815c751",
+              "leftValue": "={{ $json.producto }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        400,
+        128
+      ],
+      "id": "14fcdabf-c4b1-4eb5-8c79-fa443d9aa138",
+      "name": "hay base"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "3304ec9e-90f5-45f7-88e8-bd312294504a",
+              "name": "productos",
+              "value": "={{ $('Webhook').first().json.body.productos }}",
+              "type": "array"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        576,
+        128
+      ],
+      "id": "90995f85-97bb-4794-bf80-9c8122f8922f",
+      "name": "tomar lectura",
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { error: \"base_no_disponible\", detalle: \"No se pudo leer la base de productos o está vacía\", fecha: $now.toFormat('yyyy-MM-dd HH:mm') } }}",
+        "options": {
+          "responseCode": 503
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        688,
+        272
+      ],
+      "id": "da5bc350-ae8e-478c-b1b3-3faaeb1c7295",
+      "name": "error 503"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1NW06AXjciFjVa_lQAqJM2AMb3J3DkT7szY-reRQGwZk",
+          "mode": "list",
+          "cachedResultName": "preentrega-2",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1NW06AXjciFjVa_lQAqJM2AMb3J3DkT7szY-reRQGwZk/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Hoja 1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1NW06AXjciFjVa_lQAqJM2AMb3J3DkT7szY-reRQGwZk/edit#gid=0"
+        },
+        "options": {},
+        "authentication": "serviceAccount"
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        224,
+        -64
+      ],
+      "id": "b1b83c46-ffb8-41a5-8876-20d96da02b80",
+      "name": "leer mi base",
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleApi": {
+          "id": "dKr5NYVI6phWE0OO",
+          "name": "Google Service Account account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "If de validacion",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If de validacion": {
+      "main": [
+        [
+          {
+            "node": "leer mi base",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Error 400",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Out": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "renombrar base": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Merge": {
+      "main": [
+        [
+          {
+            "node": "calcular variacion",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch": {
+      "main": [
+        [
+          {
+            "node": "marcar nuevo",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "marcar aumento",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "marcar normal",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "marcar normal": {
+      "main": [
+        [
+          {
+            "node": "juntar resultados",
+            "type": "main",
+            "index": 2
+          }
+        ]
+      ]
+    },
+    "marcar aumento": {
+      "main": [
+        [
+          {
+            "node": "juntar resultados",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "marcar nuevo": {
+      "main": [
+        [
+          {
+            "node": "juntar resultados",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "juntar resultados": {
+      "main": [
+        [
+          {
+            "node": "Aggregate",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "solo dudas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aggregate": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "calcular variacion": {
+      "main": [
+        [
+          {
+            "node": "Switch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "solo dudas": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "buscar_en_base": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "registrar_duda": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Items": {
+      "main": [
+        [],
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Wait",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "hay base": {
+      "main": [
+        [
+          {
+            "node": "renombrar base",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "tomar lectura",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "error 503",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "tomar lectura": {
+      "main": [
+        [
+          {
+            "node": "Split Out",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "leer mi base": {
+      "main": [
+        [
+          {
+            "node": "hay base",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": true,
+    "timeSavedMode": "fixed",
+    "timezone": "America/Argentina/Buenos_Aires",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "nodeGroups": [],
+  "tags": [],
+  "id": "OeBJTNkonvwtqC3C"
+}
