@@ -12,7 +12,7 @@ Agente de atención al cliente construido en **n8n** que responde por chat (simu
 | Archivo | Qué es |
 |---|---|
 | `workflow-agente-rag.json` | Workflow exportado de n8n (sin claves: las credenciales no se exportan) |
-| `docs/faq_dietetica.md` | Documento base que se carga en la Vector Store |
+| `docs/faq_dietetica.md` | Copia del documento **FAQ Dietética** (Google Docs en Drive) que se carga en la Vector Store |
 | `capturas/` | Canvas del workflow y ejecuciones de prueba |
 | `extra/asistente-control-precios.json` | Módulo complementario de las preentregas 2 y 3 (control diario de precios con su propio agente) |
 
@@ -39,7 +39,7 @@ Hoy el dueño responde todo a mano: busca el producto en la lista de precios, re
 | Tiempo de respuesta al cliente | minutos a horas | 2 a 7 segundos, a cualquier hora |
 
 - **Ahorro:** unas **1,5 h por semana (~6 h por mes)**, más una mejora en la atención: el cliente tiene respuesta inmediata y no se pierden ventas por demora.
-- **Costo de operación:** Gemini se usa dentro del plan gratuito (límite medido: 15 pedidos por minuto para `gemini-3.5-flash-lite`); cada consulta consume entre 2.300 y 8.600 tokens. n8n corre localmente. Si el volumen crece, el plan pago cobra por token consumido, sin inversión inicial.
+- **Costo de operación:** Gemini se usa dentro del plan gratuito (según la documentación de Google, el plan gratuito permite unos 15 pedidos por minuto para `gemini-3.5-flash-lite`); cada consulta consume entre 2.300 y 8.600 tokens. n8n corre localmente. Si el volumen crece, el plan pago cobra por token consumido, sin inversión inicial.
 - **Costo de implementación:** unas 15 horas de armado y pruebas. Con el ahorro estimado se recupera en unos 2 meses y medio.
 
 **Por qué escala mejor que lo manual:** el tiempo del dueño crece con cada consulta; el del agente no. Si las consultas se duplican, el dueño solo atiende el 20 % derivado.
@@ -58,7 +58,7 @@ Hoy el dueño responde todo a mano: busca el producto en la lista de precios, re
 |---|---|---|
 | **Webhook de chat** | `Chat (simula WhatsApp)` – Chat Trigger | El mensaje del cliente y el ID de sesión |
 | **Google Sheets** | `consultar_catalogo` – Google Sheets Tool (cuenta de servicio) | Catálogo: categoría, producto, presentación, precio y stock |
-| **Documento del negocio (RAG)** | `Cargar documento` → `Guardar en Vector Store` | Preguntas frecuentes indexadas en la Vector Store |
+| **Google Drive (documento del negocio, RAG)** | `Cargar documento` → `Leer FAQ (Google Drive)` → `Guardar en Vector Store` | El documento **FAQ Dietética** (Google Docs), descargado como texto e indexado en la Vector Store |
 
 Salidas: respuesta al cliente (`Responder al cliente` / `Respuesta de respaldo`), fila en la hoja **Derivaciones** (`registrar_derivacion`) y avisos al grupo de Telegram **Soporte Dietética**.
 
@@ -70,7 +70,7 @@ Salidas: respuesta al cliente (`Responder al cliente` / `Respuesta de respaldo`)
 
 ```
 0. INGESTA RAG (se ejecuta una vez o cuando cambia el documento)
-   Cargar documento → documento base (FAQ) → Guardar en Vector Store
+   Cargar documento → Leer FAQ (Google Drive) → Guardar en Vector Store
                                                ├─ Default Data Loader ← Text Splitter (500 caracteres, solapa 50)
                                                └─ Embeddings Gemini (gemini-embedding-001)
 
@@ -98,7 +98,8 @@ Cada nodo tiene una función identificable, y el canvas tiene notas (sticky note
 | preguntas_frecuentes + Embeddings | Retriever de la Vector Store: devuelve los 4 fragmentos más parecidos a la pregunta. |
 | registrar_derivacion | Anota en la hoja Derivaciones la consulta, el motivo y el tipo. |
 | ¿Respuesta válida? | Evita mandarle al cliente una respuesta vacía. |
-| ¿Derivó al vendedor? | Si el agente derivó, dispara el aviso al grupo de soporte. |
+| Leer FAQ (Google Drive) | Descarga el documento **FAQ Dietética** como texto plano. El vendedor edita la FAQ en Google Docs, sin tocar n8n. |
+| ¿Derivó al vendedor? | Revisa si el agente usó `registrar_derivacion` (en sus pasos intermedios) o respondió con la frase de derivación. Si es así, dispara el aviso al grupo de soporte. |
 | Aviso Telegram (derivación / error) | Notifica al equipo en el grupo "Soporte Dietética". |
 | Responder al cliente / Respuesta de respaldo | Nodos de respuesta del chat (Respond to Chat). |
 
@@ -117,6 +118,7 @@ Evidencia en las pruebas (panel Logs): la pregunta de medios de pago usó `pregu
 
 ## 5. Vector Store y embeddings
 
+- **Origen del documento:** Google Doc **FAQ Dietética** en Drive, compartido como lector con la cuenta de servicio. El nodo `Leer FAQ (Google Drive)` lo descarga como texto plano. Para actualizar lo que sabe el agente, se edita el documento y se vuelve a ejecutar `Cargar documento` (la carga borra la versión anterior).
 - **Vector Store:** Simple Vector Store de n8n (en memoria), clave `faq_dietetica`.
 - **Embeddings:** `gemini-embedding-001` (Google Gemini), el mismo modelo para indexar y para consultar, así los vectores son comparables.
 - **Fragmentación:** Recursive Character Text Splitter de 500 caracteres con 50 de solapamiento. Cada pregunta frecuente queda en un fragmento casi completo; el documento genera 7 fragmentos.
@@ -166,6 +168,10 @@ El cliente nunca queda sin respuesta y el equipo se entera en el momento.
 
 Además, los nodos de Telegram tienen *On Error → Continue*: si Telegram falla, el cliente igual recibe su respuesta.
 
+### Punto de falla 4: no se detecta una derivación
+**Qué puede pasar:** en la primera versión, el aviso a Telegram dependía de que la respuesta tuviera la frase exacta "te la responde el vendedor". Si el modelo la cambiaba un poco, el vendedor no se enteraba.
+**Cómo se gestiona:** el AI Agent devuelve sus pasos intermedios (*Return Intermediate Steps*). El nodo **¿Derivó al vendedor?** revisa si entre esos pasos está la herramienta `registrar_derivacion`, y deja la frase como segunda condición (O). Así el aviso depende de lo que el agente **hizo**, no de cómo lo redactó.
+
 ---
 
 ## 8. System prompt del agente
@@ -214,25 +220,30 @@ Texto plano para WhatsApp, sin títulos ni tablas. Si listás productos, una lí
 | "¿La granola es apta para celíacos?" | `registrar_derivacion` | Deriva, registra en la hoja (tipo *salud*) y avisa al grupo de Telegram |
 | "Me llegó el pedido con un paquete abierto, quiero hacer un reclamo" | `registrar_derivacion` | Deriva, registra (tipo *reclamo*) y llega el aviso "⚠️ Consulta para el vendedor" al grupo |
 | "¿Tienen almendras?" con el modelo cambiado a uno inexistente (error forzado) | — | Sale por la rama de error: el cliente recibe el mensaje de respaldo y llega "🔴 Error en el asistente de clientes" a Telegram |
+| "¿Hasta cuándo puedo hacer el pedido y cuándo lo retiro?" (FAQ leída desde Google Drive) | `preguntas_frecuentes` (RAG) | Jueves 14 hs; retiro desde el viernes 16 hs en San Miguel y el sábado por la mañana en José C. Paz |
+| "Necesito 10 kilos de almendras para un evento, ¿me pueden hacer precio?" | `registrar_derivacion` | Lo clasifica como *pedido_especial*; la derivación se detecta por la herramienta usada y llega el aviso a Telegram |
+| "¿Quién ganó el partido de Boca ayer?" (fuera de tema) | ninguna | "Solo te puedo ayudar con las cosas de la dietética, para eso escribime lo que necesites 😊". No usa herramientas (`intermediateSteps` vacío) ni deriva |
 
 ![Conversación de prueba](capturas/02-chat.png)
 ![Logs: herramienta usada](capturas/03-logs.png)
 ![Derivación registrada en Google Sheets](capturas/04-hoja-derivaciones.png)
 ![Aviso en Telegram](capturas/05-telegram.png)
 ![Rama de error: el modelo falla (rojo) y el flujo sigue por la salida Error hacia la respuesta de respaldo y el aviso](capturas/06-error.png)
-![Ingesta RAG: 7 fragmentos guardados en la Vector Store](capturas/07-ingesta-rag.png)
+![Ingesta RAG: el documento se lee de Google Drive y se guardan 7 fragmentos en la Vector Store](capturas/07-ingesta-rag.png)
+![Pregunta fuera de tema](capturas/08-fuera-de-tema.png)
 
 ---
 
 ## 10. Cómo importarlo y ejecutarlo
 
 1. En n8n: **Create workflow → ⋯ → Import from File** → `workflow-agente-rag.json`.
-2. Crear las credenciales (no vienen en el archivo): **Google Gemini (PaLM) API**, **Google Service Account** (con la hoja compartida como editor) y **Telegram API** (token de BotFather).
-3. En los nodos de Google Sheets, elegir tu planilla con las pestañas `catalogo` y `Derivaciones`. En los nodos de Telegram, poner el chat ID de tu grupo de soporte.
+2. Crear las credenciales (no vienen en el archivo): **Google Gemini (PaLM) API**, **Google Service Account** (con las APIs de Google Sheets y Google Drive habilitadas en el proyecto, la hoja compartida como editor y el documento de la FAQ como lector) y **Telegram API** (token de BotFather).
+3. En los nodos de Google Sheets, elegir tu planilla con las pestañas `catalogo` y `Derivaciones`. En `Leer FAQ (Google Drive)`, poner el ID de tu documento (podés crearlo pegando `docs/faq_dietetica.md` en un Google Doc). En los nodos de Telegram, poner el chat ID de tu grupo de soporte.
 4. Ejecutar **Cargar documento** una vez (carga las preguntas frecuentes en la Vector Store).
 5. **Open chat** y escribir una consulta.
 
 ## Mejoras futuras
 - Reemplazar el Chat Trigger por el trigger de **WhatsApp Business Cloud API** o de Telegram (requiere exponer n8n a internet).
 - Migrar la Vector Store a **Supabase (pgvector)** para que persista.
+- Reindexar solo cuando cambia la FAQ, con un **Google Drive Trigger** sobre el documento en lugar de la ejecución manual.
 - Permitir que el agente arme el pedido y lo envíe a la tienda, con confirmación del cliente.

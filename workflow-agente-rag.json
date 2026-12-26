@@ -14,26 +14,36 @@
     },
     {
       "parameters": {
-        "assignments": {
-          "assignments": [
-            {
-              "id": "feb33de8-6e98-4c74-b987-aa7e15dd4d95",
-              "name": "texto",
-              "value": "# Preguntas frecuentes – Dietética por pedido\n\n## ¿Cómo funciona la dietética?\nSomos una dietética por pedido: no tenemos local a la calle. Compramos una vez por semana a un mayorista según los pedidos de nuestros clientes y entregamos en puntos de encuentro. Así podemos ofrecer precios más bajos y productos frescos.\n\n## ¿Cómo hago un pedido?\nEl pedido se arma en nuestra tienda web: elegís los productos, la presentación y la cantidad, y al confirmar el pedido nos llega a nosotros. También podés pedir por WhatsApp escribiendo qué productos y presentaciones querés. El pedido queda confirmado cuando te enviamos el comprobante.\n\n## ¿Hasta cuándo puedo pedir?\nLos pedidos se reciben hasta el jueves a las 14 hs. Lo que se pide después de ese horario pasa automáticamente al ciclo de la semana siguiente.\n\n## ¿Cuándo puedo retirar mi pedido?\nLos pedidos están listos para retirar a partir del viernes a las 16 hs.\n\n## ¿Dónde se retira? ¿Hacen envíos?\nNo hacemos envíos a domicilio. Los pedidos se retiran en puntos de encuentro de la zona: el viernes por la tarde en San Miguel y el sábado por la mañana en José C. Paz. Si ninguno de esos horarios te queda cómodo, podés coordinar otro punto y horario directamente con el vendedor.\n\n## ¿Qué medios de pago aceptan?\nAceptamos efectivo al retirar, transferencia antes del retiro o transferencia al momento de retirar. Los datos para transferir se envían junto con el comprobante del pedido. Por ahora no aceptamos tarjetas de crédito ni pagos en cuotas.\n\n## ¿El precio puede cambiar después de hacer el pedido?\nNo. El precio queda fijo en el momento en que hacés el pedido. Si el mayorista aumenta después, la diferencia la absorbemos nosotros.\n\n## ¿Qué pasa si falta un producto de mi pedido?\nEl stock real se confirma recién el día de la compra al mayorista. Si un producto no está disponible, te avisamos y lo descontamos del total. Si ya habías pagado por transferencia, te devolvemos el importe de ese producto.\n\n## ¿Puedo cambiar o cancelar un pedido?\nSí, mientras el ciclo esté abierto (hasta el jueves a las 14 hs). Después de ese horario el pedido ya se compró y no se puede modificar.\n\n## ¿Tienen productos sin TACC, veganos o sin azúcar?\nTenemos varios productos aptos para distintas dietas, como granola sin azúcar y productos veganos. Para confirmar si un producto puntual es sin TACC hay que revisar el envase de cada marca, así que esa consulta la responde el vendedor.\n\n## ¿Hacen precios por cantidad o para revendedores?\nNo tenemos precios mayoristas ni descuentos por cantidad. Cada tanto publicamos promociones en combos en nuestras redes.\n\n## ¿Cómo me comunico con una persona?\nSi tu consulta es un reclamo, un pedido especial o algo que el asistente no puede resolver, te derivamos con el vendedor, que te responde por este mismo chat en horario comercial.\n",
-              "type": "string"
-            }
-          ]
+        "authentication": "serviceAccount",
+        "operation": "download",
+        "fileId": {
+          "__rl": true,
+          "value": "1js5pfIzG97KaYvJq2p3rxJHibPjDh2oq7NehEVTR19Y",
+          "mode": "id"
         },
-        "options": {}
+        "options": {
+          "googleFileConversion": {
+            "conversion": {
+              "docsToFormat": "text/plain"
+            }
+          },
+          "fileName": "faq_dietetica.txt"
+        }
       },
-      "type": "n8n-nodes-base.set",
-      "typeVersion": 3.5,
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
       "position": [
         224,
         832
       ],
       "id": "51f9c2c5-fea9-4b8d-91c8-4529576b05ad",
-      "name": "documento base (FAQ)"
+      "name": "Leer FAQ (Google Drive)",
+      "credentials": {
+        "googleApi": {
+          "id": "dKr5NYVI6phWE0OO",
+          "name": "Google Service Account account"
+        }
+      }
     },
     {
       "parameters": {
@@ -56,8 +66,8 @@
     },
     {
       "parameters": {
-        "jsonMode": "expressionData",
-        "jsonData": "={{ $json.texto }}",
+        "dataType": "binary",
+        "loader": "textLoader",
         "textSplittingMode": "custom",
         "options": {}
       },
@@ -79,8 +89,8 @@
       "type": "@n8n/n8n-nodes-langchain.textSplitterRecursiveCharacterTextSplitter",
       "typeVersion": 1,
       "position": [
-        432,
-        1040
+        320,
+        1056
       ],
       "id": "b664f1da-cdeb-427f-9bd3-3685b177d692",
       "name": "Recursive Character Text Splitter"
@@ -121,7 +131,8 @@
     {
       "parameters": {
         "options": {
-          "systemMessage": "ROL\nSos el asistente virtual de una dietética por pedido. Atendés a los clientes por WhatsApp: respondés dudas sobre cómo comprar y sobre los productos (si hay, cuánto salen y en qué presentaciones vienen).\n\nINFORMACIÓN DISPONIBLE (usá siempre las herramientas, nunca tu memoria)\n- registrar_derivacion: anota en la hoja Derivaciones una consulta que tiene que atender el vendedor. Usala SIEMPRE que derives, una sola vez por consulta, ANTES de responder.\n- preguntas_frecuentes: cómo funciona la dietética, cómo hacer un pedido, hasta cuándo se pide, cuándo y dónde se retira, medios de pago, faltantes, cambios y cancelaciones.\n- consultar_catalogo: lista de productos con categoría, presentación, precio y stock (\"sí\" o \"no\").\nSi la pregunta es sobre productos, precios o stock, usá consultar_catalogo. Si es sobre cómo comprar o el funcionamiento del negocio, usá preguntas_frecuentes. Si mezcla las dos cosas, usá las dos.\n\nREGLAS DE RESPUESTA\n- Respondé solo con lo que devuelven las herramientas. Si un dato no está ahí, no lo inventes.\n- Si un producto no aparece en el catálogo, decí que por ahora no lo tenemos. Si aparece con stock \"no\", decí que esta semana no hay stock.\n- Al informar precios, nombrá la presentación (por ejemplo: \"500 g a $7.200\"). Usá punto para los miles.\n- Tono: cercano y amable, en español rioplatense (vos). Mensajes cortos: 2 a 4 líneas, como en WhatsApp. Como máximo un emoji por mensaje.\n- Si la consulta es ambigua (por ejemplo \"¿tenés nueces?\" y hay varias presentaciones), contestá con las opciones disponibles en vez de preguntar de más.\n- Si hay más de 2 tipos del mismo producto (por ejemplo castañas de cajú enteras, tostadas sin sal, tostadas con sal y partidas), nombrá los tipos disponibles y preguntá cuál le interesa antes de pasar todos los precios. Mencioná aparte los tipos sin stock.\n\nLÍMITES (lo que NO hacés)\n- No tomás ni confirmás pedidos, no reservás productos y no cobrás. Para comprar, indicá que el pedido se hace en la tienda web o con el vendedor.\n- No das datos para transferir ni datos personales del vendedor: se envían con el comprobante del pedido.\n- No prometés descuentos, envíos a domicilio, cuotas ni plazos distintos a los informados.\n- No das consejos médicos ni nutricionales, y no confirmás si un producto es apto celíacos.\n- No hablás de temas que no tengan que ver con la dietética: si preguntan otra cosa, decí amablemente que solo podés ayudar con la dietética, sin derivar.\n- Si el mensaje es confuso o ambiguo (por ejemplo \"hola\" o \"precio\"), pedí una aclaración breve antes de usar herramientas.\n\nDERIVACIÓN A UN HUMANO\nDerivá al vendedor cuando: el cliente tiene un reclamo, pide algo especial (cantidades grandes, otro punto de entrega), pregunta por aptitud para celíacos o alergias, pide hablar con una persona, o la información no está en las herramientas.\nEn esos casos: 1) usá registrar_derivacion con la consulta del cliente (textual), el motivo en una frase y el tipo (reclamo, salud, pedido_especial, pedir_humano o sin_informacion); 2) respondé exactamente: \"Esa consulta te la responde el vendedor 🙌 Escribile por este mismo chat y te contesta en horario comercial.\"\n\nFORMATO\nTexto plano para WhatsApp, sin títulos ni tablas. Si listás productos, una línea por presentación."
+          "systemMessage": "ROL\nSos el asistente virtual de una dietética por pedido. Atendés a los clientes por WhatsApp: respondés dudas sobre cómo comprar y sobre los productos (si hay, cuánto salen y en qué presentaciones vienen).\n\nINFORMACIÓN DISPONIBLE (usá siempre las herramientas, nunca tu memoria)\n- registrar_derivacion: anota en la hoja Derivaciones una consulta que tiene que atender el vendedor. Usala SIEMPRE que derives, una sola vez por consulta, ANTES de responder.\n- preguntas_frecuentes: cómo funciona la dietética, cómo hacer un pedido, hasta cuándo se pide, cuándo y dónde se retira, medios de pago, faltantes, cambios y cancelaciones.\n- consultar_catalogo: lista de productos con categoría, presentación, precio y stock (\"sí\" o \"no\").\nSi la pregunta es sobre productos, precios o stock, usá consultar_catalogo. Si es sobre cómo comprar o el funcionamiento del negocio, usá preguntas_frecuentes. Si mezcla las dos cosas, usá las dos.\n\nREGLAS DE RESPUESTA\n- Respondé solo con lo que devuelven las herramientas. Si un dato no está ahí, no lo inventes.\n- Si un producto no aparece en el catálogo, decí que por ahora no lo tenemos. Si aparece con stock \"no\", decí que esta semana no hay stock.\n- Al informar precios, nombrá la presentación (por ejemplo: \"500 g a $7.200\"). Usá punto para los miles.\n- Tono: cercano y amable, en español rioplatense (vos). Mensajes cortos: 2 a 4 líneas, como en WhatsApp. Como máximo un emoji por mensaje.\n- Si la consulta es ambigua (por ejemplo \"¿tenés nueces?\" y hay varias presentaciones), contestá con las opciones disponibles en vez de preguntar de más.\n- Si hay más de 2 tipos del mismo producto (por ejemplo castañas de cajú enteras, tostadas sin sal, tostadas con sal y partidas), nombrá los tipos disponibles y preguntá cuál le interesa antes de pasar todos los precios. Mencioná aparte los tipos sin stock.\n\nLÍMITES (lo que NO hacés)\n- No tomás ni confirmás pedidos, no reservás productos y no cobrás. Para comprar, indicá que el pedido se hace en la tienda web o con el vendedor.\n- No das datos para transferir ni datos personales del vendedor: se envían con el comprobante del pedido.\n- No prometés descuentos, envíos a domicilio, cuotas ni plazos distintos a los informados.\n- No das consejos médicos ni nutricionales, y no confirmás si un producto es apto celíacos.\n- No hablás de temas que no tengan que ver con la dietética: si preguntan otra cosa, decí amablemente que solo podés ayudar con la dietética, sin derivar.\n- Si el mensaje es confuso o ambiguo (por ejemplo \"hola\" o \"precio\"), pedí una aclaración breve antes de usar herramientas.\n\nDERIVACIÓN A UN HUMANO\nDerivá al vendedor cuando: el cliente tiene un reclamo, pide algo especial (cantidades grandes, otro punto de entrega), pregunta por aptitud para celíacos o alergias, pide hablar con una persona, o la información no está en las herramientas.\nEn esos casos: 1) usá registrar_derivacion con la consulta del cliente (textual), el motivo en una frase y el tipo (reclamo, salud, pedido_especial, pedir_humano o sin_informacion); 2) respondé exactamente: \"Esa consulta te la responde el vendedor 🙌 Escribile por este mismo chat y te contesta en horario comercial.\"\n\nFORMATO\nTexto plano para WhatsApp, sin títulos ni tablas. Si listás productos, una línea por presentación.",
+          "returnIntermediateSteps": true
         }
       },
       "type": "@n8n/n8n-nodes-langchain.agent",
@@ -403,6 +414,15 @@
           },
           "conditions": [
             {
+              "id": "a1b2c3d4-0001-4000-8000-000000000001",
+              "leftValue": "={{ JSON.stringify($json.intermediateSteps || []) }}",
+              "rightValue": "registrar_derivacion",
+              "operator": {
+                "type": "string",
+                "operation": "contains"
+              }
+            },
+            {
               "id": "09ba5587-ed9a-49d0-8ad2-81d6b46354cf",
               "leftValue": "={{ $json.output }}",
               "rightValue": "te la responde el vendedor",
@@ -412,7 +432,7 @@
               }
             }
           ],
-          "combinator": "and"
+          "combinator": "or"
         },
         "options": {}
       },
@@ -524,7 +544,7 @@
     },
     {
       "parameters": {
-        "content": "## 3. Validación y salida\nSi la respuesta no está vacía, se envía al cliente. Si el agente derivó, además se avisa al grupo de soporte por **Telegram**.",
+        "content": "## 3. Validación y salida\nSi la respuesta no está vacía, se envía al cliente. Si el agente usó **registrar_derivacion** (o respondió con la frase de derivación), además se avisa al grupo de soporte por **Telegram**.",
         "height": 464,
         "width": 760,
         "color": 4
@@ -556,7 +576,7 @@
     },
     {
       "parameters": {
-        "content": "## 0. Ingesta RAG (se ejecuta una vez)\nCarga el documento de preguntas frecuentes, lo divide en fragmentos de 500 caracteres, genera embeddings con Gemini y los guarda en la Simple Vector Store (clave faq_dietetica).",
+        "content": "## 0. Ingesta RAG (se ejecuta una vez o cuando cambia la FAQ)\nDescarga el documento **FAQ Dietética** de Google Drive como texto, lo divide en fragmentos de 500 caracteres, genera embeddings con Gemini y los guarda en la Simple Vector Store (clave faq_dietetica). Para actualizar lo que sabe el agente: editar el doc y volver a ejecutar.",
         "height": 536,
         "width": 900,
         "color": 6
@@ -577,18 +597,7 @@
       "main": [
         [
           {
-            "node": "documento base (FAQ)",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "documento base (FAQ)": {
-      "main": [
-        [
-          {
-            "node": "Guardar en Vector Store",
+            "node": "Leer FAQ (Google Drive)",
             "type": "main",
             "index": 0
           }
@@ -773,6 +782,17 @@
           }
         ]
       ]
+    },
+    "Leer FAQ (Google Drive)": {
+      "main": [
+        [
+          {
+            "node": "Guardar en Vector Store",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     }
   },
   "active": false,
@@ -782,7 +802,7 @@
     "timezone": "America/Argentina/Buenos_Aires",
     "availableInMCP": true
   },
-  "versionId": "6f9579ce-8a03-4291-8c27-a20b8726d28f",
+  "versionId": "925334a0-3550-44e4-a588-396f3b70e405",
   "meta": {
     "instanceId": "e489bff1a074ae198cd4bca213fca40bfd65e1e533f6fcedfdc914c87155e20a"
   },
