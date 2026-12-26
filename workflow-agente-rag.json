@@ -1,0 +1,792 @@
+{
+  "name": "Agente de clientes con RAG - Dietética (Proyecto Final)",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        832
+      ],
+      "id": "1821646f-140e-4127-a402-a9ce236e319e",
+      "name": "Cargar documento"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "feb33de8-6e98-4c74-b987-aa7e15dd4d95",
+              "name": "texto",
+              "value": "# Preguntas frecuentes – Dietética por pedido\n\n## ¿Cómo funciona la dietética?\nSomos una dietética por pedido: no tenemos local a la calle. Compramos una vez por semana a un mayorista según los pedidos de nuestros clientes y entregamos en puntos de encuentro. Así podemos ofrecer precios más bajos y productos frescos.\n\n## ¿Cómo hago un pedido?\nEl pedido se arma en nuestra tienda web: elegís los productos, la presentación y la cantidad, y al confirmar el pedido nos llega a nosotros. También podés pedir por WhatsApp escribiendo qué productos y presentaciones querés. El pedido queda confirmado cuando te enviamos el comprobante.\n\n## ¿Hasta cuándo puedo pedir?\nLos pedidos se reciben hasta el jueves a las 14 hs. Lo que se pide después de ese horario pasa automáticamente al ciclo de la semana siguiente.\n\n## ¿Cuándo puedo retirar mi pedido?\nLos pedidos están listos para retirar a partir del viernes a las 16 hs.\n\n## ¿Dónde se retira? ¿Hacen envíos?\nNo hacemos envíos a domicilio. Los pedidos se retiran en puntos de encuentro de la zona: el viernes por la tarde en San Miguel y el sábado por la mañana en José C. Paz. Si ninguno de esos horarios te queda cómodo, podés coordinar otro punto y horario directamente con el vendedor.\n\n## ¿Qué medios de pago aceptan?\nAceptamos efectivo al retirar, transferencia antes del retiro o transferencia al momento de retirar. Los datos para transferir se envían junto con el comprobante del pedido. Por ahora no aceptamos tarjetas de crédito ni pagos en cuotas.\n\n## ¿El precio puede cambiar después de hacer el pedido?\nNo. El precio queda fijo en el momento en que hacés el pedido. Si el mayorista aumenta después, la diferencia la absorbemos nosotros.\n\n## ¿Qué pasa si falta un producto de mi pedido?\nEl stock real se confirma recién el día de la compra al mayorista. Si un producto no está disponible, te avisamos y lo descontamos del total. Si ya habías pagado por transferencia, te devolvemos el importe de ese producto.\n\n## ¿Puedo cambiar o cancelar un pedido?\nSí, mientras el ciclo esté abierto (hasta el jueves a las 14 hs). Después de ese horario el pedido ya se compró y no se puede modificar.\n\n## ¿Tienen productos sin TACC, veganos o sin azúcar?\nTenemos varios productos aptos para distintas dietas, como granola sin azúcar y productos veganos. Para confirmar si un producto puntual es sin TACC hay que revisar el envase de cada marca, así que esa consulta la responde el vendedor.\n\n## ¿Hacen precios por cantidad o para revendedores?\nNo tenemos precios mayoristas ni descuentos por cantidad. Cada tanto publicamos promociones en combos en nuestras redes.\n\n## ¿Cómo me comunico con una persona?\nSi tu consulta es un reclamo, un pedido especial o algo que el asistente no puede resolver, te derivamos con el vendedor, que te responde por este mismo chat en horario comercial.\n",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        224,
+        832
+      ],
+      "id": "51f9c2c5-fea9-4b8d-91c8-4529576b05ad",
+      "name": "documento base (FAQ)"
+    },
+    {
+      "parameters": {
+        "mode": "insert",
+        "memoryKey": {
+          "__rl": true,
+          "mode": "id",
+          "value": "faq_dietetica"
+        },
+        "clearStore": true
+      },
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreInMemory",
+      "typeVersion": 1.3,
+      "position": [
+        464,
+        832
+      ],
+      "id": "bd673d89-0e9b-4e46-beb4-77b8fbb1a57c",
+      "name": "Guardar en Vector Store"
+    },
+    {
+      "parameters": {
+        "jsonMode": "expressionData",
+        "jsonData": "={{ $json.texto }}",
+        "textSplittingMode": "custom",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.documentDefaultDataLoader",
+      "typeVersion": 1.1,
+      "position": [
+        608,
+        1040
+      ],
+      "id": "2e4398a6-5f32-42f7-8039-4f5561b92ef9",
+      "name": "Default Data Loader"
+    },
+    {
+      "parameters": {
+        "chunkSize": 500,
+        "chunkOverlap": 50,
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.textSplitterRecursiveCharacterTextSplitter",
+      "typeVersion": 1,
+      "position": [
+        432,
+        1040
+      ],
+      "id": "b664f1da-cdeb-427f-9bd3-3685b177d692",
+      "name": "Recursive Character Text Splitter"
+    },
+    {
+      "parameters": {},
+      "type": "@n8n/n8n-nodes-langchain.embeddingsGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        144,
+        1024
+      ],
+      "id": "924ac137-8121-48ea-8f65-b41ffe99435c",
+      "name": "Embeddings Gemini (carga)",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "aR1ucD7p3MzVwd80",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {
+          "responseMode": "responseNodes"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        0,
+        0
+      ],
+      "id": "99b30274-67ad-4222-8f74-36d8a773eae4",
+      "name": "Chat (simula WhatsApp)",
+      "webhookId": "b23fce20-f1c6-4767-81a0-13ea2785acec"
+    },
+    {
+      "parameters": {
+        "options": {
+          "systemMessage": "ROL\nSos el asistente virtual de una dietética por pedido. Atendés a los clientes por WhatsApp: respondés dudas sobre cómo comprar y sobre los productos (si hay, cuánto salen y en qué presentaciones vienen).\n\nINFORMACIÓN DISPONIBLE (usá siempre las herramientas, nunca tu memoria)\n- registrar_derivacion: anota en la hoja Derivaciones una consulta que tiene que atender el vendedor. Usala SIEMPRE que derives, una sola vez por consulta, ANTES de responder.\n- preguntas_frecuentes: cómo funciona la dietética, cómo hacer un pedido, hasta cuándo se pide, cuándo y dónde se retira, medios de pago, faltantes, cambios y cancelaciones.\n- consultar_catalogo: lista de productos con categoría, presentación, precio y stock (\"sí\" o \"no\").\nSi la pregunta es sobre productos, precios o stock, usá consultar_catalogo. Si es sobre cómo comprar o el funcionamiento del negocio, usá preguntas_frecuentes. Si mezcla las dos cosas, usá las dos.\n\nREGLAS DE RESPUESTA\n- Respondé solo con lo que devuelven las herramientas. Si un dato no está ahí, no lo inventes.\n- Si un producto no aparece en el catálogo, decí que por ahora no lo tenemos. Si aparece con stock \"no\", decí que esta semana no hay stock.\n- Al informar precios, nombrá la presentación (por ejemplo: \"500 g a $7.200\"). Usá punto para los miles.\n- Tono: cercano y amable, en español rioplatense (vos). Mensajes cortos: 2 a 4 líneas, como en WhatsApp. Como máximo un emoji por mensaje.\n- Si la consulta es ambigua (por ejemplo \"¿tenés nueces?\" y hay varias presentaciones), contestá con las opciones disponibles en vez de preguntar de más.\n- Si hay más de 2 tipos del mismo producto (por ejemplo castañas de cajú enteras, tostadas sin sal, tostadas con sal y partidas), nombrá los tipos disponibles y preguntá cuál le interesa antes de pasar todos los precios. Mencioná aparte los tipos sin stock.\n\nLÍMITES (lo que NO hacés)\n- No tomás ni confirmás pedidos, no reservás productos y no cobrás. Para comprar, indicá que el pedido se hace en la tienda web o con el vendedor.\n- No das datos para transferir ni datos personales del vendedor: se envían con el comprobante del pedido.\n- No prometés descuentos, envíos a domicilio, cuotas ni plazos distintos a los informados.\n- No das consejos médicos ni nutricionales, y no confirmás si un producto es apto celíacos.\n- No hablás de temas que no tengan que ver con la dietética: si preguntan otra cosa, decí amablemente que solo podés ayudar con la dietética, sin derivar.\n- Si el mensaje es confuso o ambiguo (por ejemplo \"hola\" o \"precio\"), pedí una aclaración breve antes de usar herramientas.\n\nDERIVACIÓN A UN HUMANO\nDerivá al vendedor cuando: el cliente tiene un reclamo, pide algo especial (cantidades grandes, otro punto de entrega), pregunta por aptitud para celíacos o alergias, pide hablar con una persona, o la información no está en las herramientas.\nEn esos casos: 1) usá registrar_derivacion con la consulta del cliente (textual), el motivo en una frase y el tipo (reclamo, salud, pedido_especial, pedir_humano o sin_informacion); 2) respondé exactamente: \"Esa consulta te la responde el vendedor 🙌 Escribile por este mismo chat y te contesta en horario comercial.\"\n\nFORMATO\nTexto plano para WhatsApp, sin títulos ni tablas. Si listás productos, una línea por presentación."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        304,
+        0
+      ],
+      "id": "0c490868-afa1-4915-af1c-82b5dd6e2a12",
+      "name": "AI Agent",
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.5-flash-lite",
+        "options": {
+          "temperature": 0.2
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        224,
+        272
+      ],
+      "id": "3b56cf4d-99a2-4b1d-8f4c-6ba4d7d7db9d",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "aR1ucD7p3MzVwd80",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "contextWindowLength": 6
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        400,
+        272
+      ],
+      "id": "4521ef30-8aaa-4d3c-ac3c-9609e22bafe5",
+      "name": "Memoria de la conversación"
+    },
+    {
+      "parameters": {
+        "mode": "retrieve-as-tool",
+        "toolDescription": "Busca en las preguntas frecuentes de la dietética: cómo comprar, hasta cuándo se pide, días y puntos de retiro, medios de pago, faltantes, cambios y cancelaciones.",
+        "memoryKey": {
+          "__rl": true,
+          "mode": "id",
+          "value": "faq_dietetica"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreInMemory",
+      "typeVersion": 1.3,
+      "position": [
+        560,
+        272
+      ],
+      "id": "7ce6bf36-2736-4bc7-9b37-c49b337929a4",
+      "name": "preguntas_frecuentes"
+    },
+    {
+      "parameters": {},
+      "type": "@n8n/n8n-nodes-langchain.embeddingsGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        592,
+        464
+      ],
+      "id": "d8a7e86d-01f3-4596-98e1-3c2640d88c9b",
+      "name": "Embeddings Gemini (consulta)",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "aR1ucD7p3MzVwd80",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Devuelve el catálogo de la dietética: categoría, producto, presentación, precio y stock (sí/no). Usar para cualquier pregunta sobre productos, precios, presentaciones o stock.",
+        "authentication": "serviceAccount",
+        "documentId": {
+          "__rl": true,
+          "value": "1NW06AXjciFjVa_lQAqJM2AMb3J3DkT7szY-reRQGwZk",
+          "mode": "list",
+          "cachedResultName": "preentrega-2",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1NW06AXjciFjVa_lQAqJM2AMb3J3DkT7szY-reRQGwZk/edit"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 862005444,
+          "mode": "list",
+          "cachedResultName": "catalogo",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1NW06AXjciFjVa_lQAqJM2AMb3J3DkT7szY-reRQGwZk/edit#gid=862005444"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        816,
+        272
+      ],
+      "id": "ca673236-a459-4e15-a26d-a60832af638c",
+      "name": "consultar_catalogo",
+      "credentials": {
+        "googleApi": {
+          "id": "dKr5NYVI6phWE0OO",
+          "name": "Google Service Account account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "message": "={{ $json.output }}",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chat",
+      "typeVersion": 1.3,
+      "position": [
+        1456,
+        64
+      ],
+      "id": "208f0dc2-b8f7-4df4-9f76-5c2bb953711a",
+      "name": "Responder al cliente",
+      "webhookId": "99b52c43-282c-4dd7-b17b-2526125b035d"
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Registra en la hoja Derivaciones una consulta que debe atender el vendedor (reclamo, salud/celíacos, pedido especial, pedido de hablar con una persona o información que no está en las herramientas). Usar una vez por cada derivación.",
+        "authentication": "serviceAccount",
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1NW06AXjciFjVa_lQAqJM2AMb3J3DkT7szY-reRQGwZk",
+          "mode": "list",
+          "cachedResultName": "preentrega-2",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1NW06AXjciFjVa_lQAqJM2AMb3J3DkT7szY-reRQGwZk/edit"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 216274791,
+          "mode": "list",
+          "cachedResultName": "Derivaciones",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1NW06AXjciFjVa_lQAqJM2AMb3J3DkT7szY-reRQGwZk/edit#gid=216274791"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "fecha": "={{ $now.toFormat('yyyy-MM-dd HH:mm') }}",
+            "estado": "pendiente",
+            "consulta": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('consulta', `Mensaje del cliente, textual.`, 'string') }}",
+            "motivo": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('motivo', `Por qué se deriva, en una frase corta.`, 'string') }}",
+            "tipo": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('tipo', `Uno de: reclamo, salud, pedido_especial, pedir_humano, sin_informacion.`, 'string') }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "fecha",
+              "displayName": "fecha",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "consulta",
+              "displayName": "consulta",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "motivo",
+              "displayName": "motivo",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "tipo",
+              "displayName": "tipo",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "estado",
+              "displayName": "estado",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        992,
+        272
+      ],
+      "id": "90ede286-6f98-4847-a6f7-f1aecf37ab35",
+      "name": "registrar_derivacion",
+      "credentials": {
+        "googleApi": {
+          "id": "dKr5NYVI6phWE0OO",
+          "name": "Google Service Account account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": false,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c21dc73b-6c6f-4753-bcc7-c7ef161f393f",
+              "leftValue": "={{ $json.output }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        880,
+        0
+      ],
+      "id": "fac4d27d-7ce2-4be7-95ff-9de1da17d8d5",
+      "name": "¿Respuesta válida?"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": false,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "09ba5587-ed9a-49d0-8ad2-81d6b46354cf",
+              "leftValue": "={{ $json.output }}",
+              "rightValue": "te la responde el vendedor",
+              "operator": {
+                "type": "string",
+                "operation": "contains"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1184,
+        0
+      ],
+      "id": "2a11be17-25ce-4553-bba0-f5e9baf5e6ed",
+      "name": "¿Derivó al vendedor?"
+    },
+    {
+      "parameters": {
+        "chatId": "-5554297491",
+        "text": "=⚠️ Consulta para el vendedor\n\nCliente: {{ $('Chat (simula WhatsApp)').item.json.chatInput }}\n\nRespuesta del bot: {{ $json.output }}\n\nQuedó registrada en la hoja Derivaciones.",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1456,
+        -112
+      ],
+      "id": "f8e015d2-d22b-4965-8a23-8d1234c8e47c",
+      "name": "Aviso Telegram: derivación",
+      "webhookId": "2653aa72-1439-4d80-ba98-2b4d9f393ea3",
+      "credentials": {
+        "telegramApi": {
+          "id": "qbQ7dDZtYhOBC8Oy",
+          "name": "Telegram account"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "message": "Perdón, tuvimos un problema técnico 🙏 Escribile al vendedor por este mismo chat y te responde en horario comercial.",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chat",
+      "typeVersion": 1.3,
+      "position": [
+        1664,
+        432
+      ],
+      "id": "85c8d73b-cbc7-45de-9576-9f6575b707d2",
+      "name": "Respuesta de respaldo",
+      "webhookId": "04959843-e7a0-4c23-a35b-04da97584b13"
+    },
+    {
+      "parameters": {
+        "chatId": "-5554297491",
+        "text": "=🔴 Error en el asistente de clientes\n\nMensaje del cliente: {{ $('Chat (simula WhatsApp)').item.json.chatInput }}\n\nDetalle: {{ $json.error ? ($json.error.message || JSON.stringify($json.error)) : 'El agente devolvió una respuesta vacía' }}\n\nEl cliente recibió el mensaje de respaldo.",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1376,
+        480
+      ],
+      "id": "6a4ae78a-84c9-454a-89b8-1c98c657cae2",
+      "name": "Aviso Telegram: error",
+      "webhookId": "985280cd-b390-43ff-8d00-9a11955b6184",
+      "credentials": {
+        "telegramApi": {
+          "id": "qbQ7dDZtYhOBC8Oy",
+          "name": "Telegram account"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "content": "## 1. Entrada (webhook)\nEl **Chat Trigger** recibe el mensaje del cliente (simula WhatsApp).",
+        "height": 380,
+        "width": 300,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -80,
+        -208
+      ],
+      "id": "f94a79e2-9aaa-429f-a20b-4ddd215ccecd",
+      "name": "Nota entrada"
+    },
+    {
+      "parameters": {
+        "content": "## 2. AI Agent + herramientas\nGemini decide qué hacer: **consultar_catalogo** (Google Sheets: precio/stock), **preguntas_frecuentes** (RAG en la Vector Store) o **registrar_derivacion** (anota en la hoja Derivaciones). Memoria: últimos 6 mensajes.",
+        "height": 820,
+        "width": 928,
+        "color": 5
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        208,
+        -208
+      ],
+      "id": "f47d07c8-37ab-41ca-ad8f-77c52fc4e916",
+      "name": "Nota agente"
+    },
+    {
+      "parameters": {
+        "content": "## 3. Validación y salida\nSi la respuesta no está vacía, se envía al cliente. Si el agente derivó, además se avisa al grupo de soporte por **Telegram**.",
+        "height": 464,
+        "width": 760,
+        "color": 4
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1136,
+        -208
+      ],
+      "id": "a90d001c-9633-40c0-a323-eb0ca2306a9f",
+      "name": "Nota salida"
+    },
+    {
+      "parameters": {
+        "content": "## 4. Manejo de errores\nSi el agente falla (modelo caído, cupo de Gemini, Vector Store o Sheets sin respuesta) o devuelve vacío: el cliente recibe un **mensaje de respaldo** y se avisa el error por **Telegram**.",
+        "height": 400,
+        "width": 800,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1136,
+        224
+      ],
+      "id": "2986f904-dfdf-4520-9b1e-6451379461fa",
+      "name": "Nota errores"
+    },
+    {
+      "parameters": {
+        "content": "## 0. Ingesta RAG (se ejecuta una vez)\nCarga el documento de preguntas frecuentes, lo divide en fragmentos de 500 caracteres, genera embeddings con Gemini y los guarda en la Simple Vector Store (clave faq_dietetica).",
+        "height": 536,
+        "width": 900,
+        "color": 6
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -80,
+        640
+      ],
+      "id": "c8884387-990b-471e-a4a8-c39fb7ad18f8",
+      "name": "Nota ingesta"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Cargar documento": {
+      "main": [
+        [
+          {
+            "node": "documento base (FAQ)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "documento base (FAQ)": {
+      "main": [
+        [
+          {
+            "node": "Guardar en Vector Store",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Default Data Loader": {
+      "ai_document": [
+        [
+          {
+            "node": "Guardar en Vector Store",
+            "type": "ai_document",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Recursive Character Text Splitter": {
+      "ai_textSplitter": [
+        [
+          {
+            "node": "Default Data Loader",
+            "type": "ai_textSplitter",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings Gemini (carga)": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Guardar en Vector Store",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Chat (simula WhatsApp)": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Memoria de la conversación": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "preguntas_frecuentes": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings Gemini (consulta)": {
+      "ai_embedding": [
+        [
+          {
+            "node": "preguntas_frecuentes",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "consultar_catalogo": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "¿Respuesta válida?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respuesta de respaldo",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Aviso Telegram: error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Respuesta válida?": {
+      "main": [
+        [
+          {
+            "node": "¿Derivó al vendedor?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respuesta de respaldo",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Aviso Telegram: error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Derivó al vendedor?": {
+      "main": [
+        [
+          {
+            "node": "Aviso Telegram: derivación",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Responder al cliente",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Responder al cliente",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "registrar_derivacion": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timezone": "America/Argentina/Buenos_Aires",
+    "availableInMCP": true
+  },
+  "versionId": "6f9579ce-8a03-4291-8c27-a20b8726d28f",
+  "meta": {
+    "instanceId": "e489bff1a074ae198cd4bca213fca40bfd65e1e533f6fcedfdc914c87155e20a"
+  },
+  "nodeGroups": [],
+  "id": "XSa0WbAzXhPwyGGu",
+  "tags": []
+}
